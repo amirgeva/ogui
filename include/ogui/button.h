@@ -34,9 +34,11 @@ namespace OGUI {
 class ButtonWidget : public StaticWidget
 {
   bool       m_Pressed;
+  bool       m_Hovered;
 protected:
   ButtonWidget() 
   : m_Pressed(false) 
+  , m_Hovered(false)
   {}
 public:
   OGUI_DECLARE_WIDGET(ButtonWidget);
@@ -55,11 +57,28 @@ public:
     return r.inflate(-1);
   }
 
-  virtual void redraw() override
+  /** Blended, so that the parent shows around the rounded corners */
+  virtual bool blended_draw() const override { return true; }
+
+  virtual void redraw() override;
+
+  /** The content of a button does not respond to the mouse, only the button itself */
+  virtual widget_ptr find_leaf_widget(const Point& pos) override { return widget_ptr(); }
+
+  virtual bool on_mouse_enter(const Point& pos) override
   {
-    Image& target=get_redraw_target();
-    draw_button(target, get_rect(), m_Pressed, get_skin_color(SKIN_COLOR_DEFAULT_FILL), get_skin_color(SKIN_COLOR_BUTTON_HILIGHT), get_skin_color(SKIN_COLOR_BUTTON_LOLIGHT));
+    INVALIDATING_ASSIGN(m_Hovered,true);
+    return StaticWidget::on_mouse_enter(pos);
   }
+
+  virtual bool on_mouse_leave(const Point& pos) override
+  {
+    INVALIDATING_ASSIGN(m_Hovered,false);
+    return StaticWidget::on_mouse_leave(pos);
+  }
+
+  /** Returns true while the mouse cursor is over the button */
+  virtual bool get_hovered() const { return m_Hovered; }
 
   /** Set the pressed state of the button.  For a non-toggle button this is temporary
       until a mouse_up event occurs. */
@@ -110,6 +129,8 @@ protected:
   }
 public:
   OGUI_DECLARE_WIDGET(TextPushButtonWidget);
+
+  virtual Point get_minimum_size() const override { return Point(14,6)+PushButtonWidget::get_minimum_size(); }
 
   virtual void set_color(unsigned color) { m_TextWidget->set_color(color); }
   virtual void set_text(const xstring& text) { m_TextWidget->set_text(text); }
@@ -168,7 +189,7 @@ public:
 
 typedef std::shared_ptr<ToggleButtonWidget> toggle_button_widget_ptr;
 
-/** A toggle button with a checkbox appearance, rectange filled with an X */
+/** A toggle button with a checkbox appearance, a box with a check mark */
 class CheckboxWidget : public ToggleButtonWidget
 {
 protected:
@@ -179,35 +200,8 @@ protected:
 public:
   OGUI_DECLARE_WIDGET(CheckboxWidget);
 
-  virtual void redraw() override
-  {
-    ToggleButtonWidget::redraw();
-    if (get_button_down())
-    {
-      unsigned mark_color=get_skin_color(SKIN_COLOR_CHECK_COLOR);
-      Image& target=get_redraw_target();
-      Rect rect=get_rect();
-      rect.move_to(Point(0,0));
-      rect.inflate(-4);
-      int n=Min(rect.get_width(),rect.get_height());
-      int t=3;
-      int iy=0;
-      for(int y=rect.top;y<rect.bottom;++y,++iy)
-      {
-        unsigned* row=target.get_urow(y);
-        int ix=0;
-        for(int x=rect.left;x<rect.right;++x,++ix)
-        {
-          if (abs(ix-iy)<t) row[x]=mark_color;
-          if (abs(n-1-ix-iy)<t) row[x]=mark_color;
-        }
-      }
-      rect.inflate(2);
-      const float f=1.0f/9.0f;
-      const float coef[] = {f,f,f,f,f,f,f,f,f};
-      filter(target, (const float*)coef, rect);
-    }
-  }
+  virtual Point get_minimum_size() const override;
+  virtual void redraw() override;
 };
 
 typedef std::shared_ptr<CheckboxWidget> checkbox_widget_ptr;
@@ -228,6 +222,7 @@ protected:
 public:
   OGUI_DECLARE_WIDGET(RadioButtonWidget);
 
+  virtual Point get_minimum_size() const override;
   virtual void redraw() override;
 };
 

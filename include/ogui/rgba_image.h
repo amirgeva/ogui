@@ -260,6 +260,17 @@ void draw_button(Image& target, const Rect& rect, bool sunk, unsigned bg_color, 
 */
 void draw_line(Image& target, const Point& from, const Point& to, unsigned color);
 
+/** Draw a filled rectangle with rounded corners and smooth edges, blended over the target.
+    The color changes gradually from top_color to bottom_color
+*/
+void draw_rounded_rect(Image& target, const fRect& rect, float radius, unsigned top_color, unsigned bottom_color);
+
+/** Draw a filled rectangle of a single color, with rounded corners and smooth edges, blended over the target */
+void draw_rounded_rect(Image& target, const fRect& rect, float radius, unsigned color);
+
+/** Draw a line with the given width, round ends and smooth edges, blended over the target */
+void draw_smooth_line(Image& target, const fPoint& from, const fPoint& to, float width, unsigned color);
+
 typedef std::shared_ptr<Image> image_ptr;
 
 } // namespace OGUI

@@ -12,6 +12,7 @@ The library's main purpose is to serve as simple UI for games and similar applic
 There is **no external dependency** on any toolkit or requirement to install a prerequisite library.
 The only non-original code used is for PNG loading (libpng, zlib), and this is also included in
 the repository, in order to simplify integration.
+The built-in font is rendered from [Inter](https://github.com/rsms/inter), which is licensed under the SIL Open Font License.
 Obviously, the final blitting requires some toolkit, but this selection is left to the user
 of the library.
 

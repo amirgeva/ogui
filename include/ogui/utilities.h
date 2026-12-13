@@ -114,6 +114,21 @@ inline unsigned brighten(unsigned color, float ratio)
   return c.compose();
 }
 
+/** Mix two colors.  ratio=0 returns a, ratio=1 returns b */
+inline unsigned mix_colors(unsigned a, unsigned b, float ratio)
+{
+  fColor c;
+  c.add(a, 1.0f-ratio);
+  c.add(b, ratio);
+  return c.compose();
+}
+
+/** Return the same color with a different alpha value */
+inline unsigned set_alpha(unsigned color, byte alpha)
+{
+  return (color & 0x00FFFFFF) | (unsigned(alpha) << 24);
+}
+
 } // namespace OGUI
 
 #endif // H_OGUI_UTILITIES

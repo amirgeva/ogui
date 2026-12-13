@@ -81,6 +81,7 @@ public:
       xstring value=it->second;
       if (name=="color") widget->set_color(parse_unsigned(value));
       if (name=="width") widget->set_width(parse_unsigned(value));
+      if (name=="corner_radius") widget->set_corner_radius(parse_unsigned(value));
       if (name=="layout_weight") widget->set_layout_weight(parse_float(value));
       if (name=="layout_preference") widget->set_layout_preference(parse_Point(value));
       if (name=="layout_margin") widget->set_layout_margin(parse_Point(value));

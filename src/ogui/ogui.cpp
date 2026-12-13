@@ -160,6 +160,17 @@ void transform_disabled(Image& image)
   }
 }
 
+void fade_disabled(Image& image)
+{
+  unsigned w = image.get_width(), h = image.get_height();
+  for (unsigned y = 0; y < h; ++y)
+  {
+    byte* row = image.get_row(y);
+    for (unsigned x = 0; x < w; ++x)
+      row[x*4+3] = byte(row[x*4+3] * 2 / 5);
+  }
+}
+
 StaticWidget::StaticWidget()
 : m_Layout(new HorizontalLayout)
 , m_Inverted(false)
@@ -186,7 +197,11 @@ bool StaticWidget::draw(Image& target, const Rect& region)
     Widget::draw(get_redraw_target(),children_local_region);
     rc=true;
     if (inverted()) get_redraw_target().invert();
-    if (!enabled()) transform_disabled(get_redraw_target());
+    if (!enabled())
+    {
+      if (blended_draw()) fade_disabled(get_redraw_target());
+      else                transform_disabled(get_redraw_target());
+    }
   }
   Rect rect=m_DrawImage.get_rect();
   //m_DrawImage.save_to_file("ogui_sub.png");
@@ -260,17 +275,19 @@ void OGUIManager::load_default_skin()
   Image font_image(ms);
   int size=font_image.get_width()/10;
   m_Font=font_ptr(new Font(font_image,' ',size));
+  m_Font->set_advances(default_font_advances,sizeof(default_font_advances));
 
   m_SkinColors.push_back(skin_colors(SKIN_COLOR_LAST));
   skin_colors& sc = m_SkinColors.back();
-  sc[SKIN_COLOR_DEFAULT_FILL]=0xFF808080;
-  sc[SKIN_COLOR_FRAME] = 0xFFFF0000;
-  sc[SKIN_COLOR_BUTTON_HILIGHT]=0xFFDDDDDD;
-  sc[SKIN_COLOR_BUTTON_LOLIGHT]=0xFF222222;
-  sc[SKIN_COLOR_CHECK_COLOR]=0xFF000000;
+  sc[SKIN_COLOR_DEFAULT_FILL]=0xFFE2E5EA;
+  sc[SKIN_COLOR_FRAME] = 0xFF5A6980;
+  sc[SKIN_COLOR_BUTTON_HILIGHT]=0xFFFFFFFF;
+  sc[SKIN_COLOR_BUTTON_LOLIGHT]=0xFF222C3A;
+  sc[SKIN_COLOR_CHECK_COLOR]=0xFF2468D8;
   sc[SKIN_COLOR_TABLE_HEADER_TEXT]=0xFFFFFFFF;
-  sc[SKIN_COLOR_TABLE_HEADER_BG]=0xFFFF7777;
-  sc[SKIN_COLOR_TEXT] = 0xFF000000;
+  sc[SKIN_COLOR_TABLE_HEADER_BG]=0xFF5A6980;
+  sc[SKIN_COLOR_TEXT] = 0xFF202020;
+  sc[SKIN_COLOR_SELECTION] = 0xFFAECBFA;
 }
 
 void parse_xml_value(const xstring& xml_value, unsigned& value);
@@ -337,22 +354,16 @@ void OGUIManager::mouse_move(int x, int y)
     Point global_pos(x, y);
     Point p = w->from_desktop(global_pos);
     widget_ptr leaf=w->find_leaf_widget(p);
-    if (leaf)
+    if (leaf != m_LastCursorLeafWidget)
     {
-      p = leaf->from_desktop(global_pos);
-      if (leaf != m_LastCursorLeafWidget)
-      {
-        if (m_LastCursorLeafWidget) m_LastCursorLeafWidget->on_mouse_leave(m_LastCursorLeafWidget->from_desktop(global_pos));
-        leaf->on_mouse_enter(p);
-        m_LastCursorLeafWidget = leaf;
-      }
-      else
-      {
-        leaf->on_mouse_move(p);
-      }
+      widget_ptr last = m_LastCursorLeafWidget;
+      m_LastCursorLeafWidget = leaf;
+      if (last) last->on_mouse_leave(last->from_desktop(global_pos));
+      if (leaf) leaf->on_mouse_enter(leaf->from_desktop(global_pos));
     }
     else
-      w->on_mouse_move(p);
+    if (leaf) leaf->on_mouse_move(leaf->from_desktop(global_pos));
+    if (!leaf) w->on_mouse_move(p);
   }
 }
 
@@ -513,6 +524,7 @@ modal_widget_ptr create_text_query_dialog(const xstring& query, unsigned possibl
   Rect rect = get_desktop()->get_rect();
   rect.inflate(-rect.get_width() / 4, -rect.get_height() / 4, -rect.get_width() / 4, -rect.get_height() / 4);
   frame->set_rect(rect);
+  frame->set_corner_radius(8);
   int sp = rect.get_height() / 12;
   frame->set_layout(layout_ptr(new VerticalLayout));
   frame->set_layout_spacing(Point(sp,sp));

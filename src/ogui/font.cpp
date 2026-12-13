@@ -63,6 +63,18 @@ void Font::build_rects()
   }
 }
 
+void Font::set_advances(const byte* advances, unsigned count)
+{
+  m_Advances.assign(advances,advances+Min(count,unsigned(m_Rects.size())));
+  int cols=m_Image.get_width() / m_TileSize;
+  for(unsigned i=0;i<m_Advances.size();++i)
+  {
+    // Use the whole tile, because glyphs can extend beyond their advance
+    m_Rects[i].left=(i%cols)*m_TileSize;
+    m_Rects[i].right=m_Rects[i].left+m_TileSize;
+  }
+}
+
 unsigned Font::create_placement(const xstring& text, Font::placement_vec& placement) const
 {
   int x=0;
@@ -74,10 +86,18 @@ unsigned Font::create_placement(const xstring& text, Font::placement_vec& placem
     if (index>=m_Rects.size()) continue;
     Rect r=m_Rects[index];
     placement.push_back(std::make_pair(Point(x,0),r));
-    x+=r.get_width()+1;
-    res+=r.get_width()+1;
+    if (index<m_Advances.size())
+    {
+      x+=m_Advances[index];
+      res=x;
+    }
+    else
+    {
+      res=x+r.get_width();
+      x=res+1;
+    }
   }
-  return res-1;
+  return res;
 }
 
 class ColorTransform : public Transform

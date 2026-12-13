@@ -31,6 +31,51 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 namespace OGUI {
 
+/** The scrolling part of a table.  Does not get instantiated directly
+    Paints the background of alternate rows and of the selected row, behind the cells
+*/
+class TableContentWidget : public ScrollAreaWidget
+{
+  int m_Columns;
+  int m_SelectedRow;
+protected:
+  TableContentWidget() : m_Columns(1), m_SelectedRow(-1) {}
+
+  virtual void draw_row(int index, Rect rect)
+  {
+    unsigned fill=get_skin_color(SKIN_COLOR_DEFAULT_FILL);
+    rect.offset(get_children_offset());
+    Image& target=get_redraw_target();
+    if ((index&1)!=0)
+      target.fill(rect,mix_colors(fill,get_skin_color(SKIN_COLOR_BUTTON_LOLIGHT),0.05f));
+    if (index==m_SelectedRow)
+      draw_rounded_rect(target,fRect(rect.inflate(-2,0,-2,0)),4,get_skin_color(SKIN_COLOR_SELECTION));
+  }
+public:
+  OGUI_DECLARE_WIDGET(TableContentWidget);
+
+  void set_columns(int columns) { INVALIDATING_ASSIGN(m_Columns,columns); }
+  void set_selected_row(int row) { INVALIDATING_ASSIGN(m_SelectedRow,row); }
+
+  virtual void redraw() override
+  {
+    ScrollAreaWidget::redraw();
+    int index=0;
+    Rect row;
+    for(auto& cell : *this)
+    {
+      row.accumulate(cell->get_rect());
+      if (++index%m_Columns==0)
+      {
+        draw_row(index/m_Columns-1,row);
+        row=Rect();
+      }
+    }
+  }
+};
+
+typedef std::shared_ptr<TableContentWidget> table_content_ptr;
+
 /** Widget for multi-column table, with headers and a scrollbar
     each cell in the table can be practically any widget, though a default
     set_cell method exists to create TextWidgets
@@ -44,8 +89,9 @@ class TableWidget : public StaticWidget
   typedef std::vector<text_widget_ptr>      header_row;
 
   table                    m_Table;
-  scroll_area_ptr          m_ContentArea;
+  table_content_ptr        m_ContentArea;
   static_widget_ptr        m_Body;
+  static_widget_ptr        m_HeaderBar;
   scroll_area_ptr          m_Header;
   scrollbar_widget_ptr     m_Scrollbar;
   unsigned                 m_HeaderColor;
@@ -57,8 +103,9 @@ class TableWidget : public StaticWidget
 protected:
   TableWidget() 
   : m_Columns(1)
-  , m_ContentArea(ScrollAreaWidget::create())
+  , m_ContentArea(TableContentWidget::create())
   , m_Body(StaticWidget::create())
+  , m_HeaderBar(StaticWidget::create())
   , m_Header(ScrollAreaWidget::create())
   , m_Scrollbar(ScrollbarWidget::create())
   , m_HeaderColor(get_skin_color(SKIN_COLOR_TABLE_HEADER_TEXT))
@@ -69,14 +116,21 @@ protected:
     m_ColumnWeights = "1";
     for (int i = 1; i < m_Columns; ++i) m_ColumnWeights += ",1";
     m_Header->set_layout(layout_ptr(new HorizontalLayout));
-    m_Header->set_layout_preference(Point(LAYOUT_EXPAND,LAYOUT_TIGHT));
+    m_Header->set_layout_margin(Point(0,3));
+    // The space above the scrollbar keeps the headers aligned with the columns
+    static_widget_ptr corner=StaticWidget::create();
+    corner->set_layout_preference(Point(m_Scrollbar->get_minimum_size().x,LAYOUT_EXPAND));
+    m_HeaderBar->set_layout_preference(Point(LAYOUT_EXPAND,LAYOUT_TIGHT));
+    m_HeaderBar->override_skin_color(SKIN_COLOR_DEFAULT_FILL,m_HeaderBGColor);
+    m_HeaderBar->add_child(m_Header);
+    m_HeaderBar->add_child(corner);
     m_Scrollbar->set_layout_preference(Point(LAYOUT_TIGHT,LAYOUT_EXPAND));
     m_Body->set_layout(layout_ptr(new HorizontalLayout));
     m_Body->add_child(m_ContentArea);
     m_Body->add_child(m_Scrollbar);
     m_ContentArea->set_vertical_scrollbar(m_Scrollbar);
     set_layout(layout_ptr(new VerticalLayout));
-    add_child(m_Header);
+    add_child(m_HeaderBar);
     add_child(m_Body);
   }
 
@@ -100,7 +154,11 @@ protected:
     {
       auto& row = m_Table[row_index];
       for (auto cell : row)
-        StaticWidget::cast(cell)->set_inverted(state);
+      {
+        // Other cells are drawn over the background of the selected row
+        static_widget_ptr w = StaticWidget::cast(cell);
+        if (w && !w->blended_draw()) w->set_inverted(state);
+      }
     }
   }
 public:
@@ -129,6 +187,8 @@ public:
   virtual void set_header_bg_color(const unsigned& color)
   {
     m_HeaderBGColor=color;
+    m_HeaderBar->override_skin_color(SKIN_COLOR_DEFAULT_FILL,color);
+    m_HeaderBar->invalidate_children();
     for(auto& h : *m_Header)
       TextWidget::cast(h)->set_bg_color(color);
   }
@@ -176,6 +236,7 @@ public:
   {
     if (before<0) before=m_Table.size();
     m_Table.insert(m_Table.begin()+before,table_row(m_Columns));
+    if (before<=m_SelectedRow) change_selected_row(m_SelectedRow+1);
     m_UpdateContents=true;
     invalidate();
     return before;
@@ -187,6 +248,9 @@ public:
     if (which >= 0 && which < int(m_Table.size()))
     {
       m_Table.erase(m_Table.begin() + which);
+      if (which == m_SelectedRow) change_selected_row(-1);
+      else
+      if (which < m_SelectedRow) change_selected_row(m_SelectedRow - 1);
       m_UpdateContents = true;
       invalidate();
     }
@@ -207,7 +271,7 @@ public:
     {
       m_Table.clear();
       m_UpdateContents = true;
-      m_SelectedRow = -1;
+      change_selected_row(-1);
       invalidate();
     }
   }
@@ -242,7 +306,6 @@ public:
   {
     text_widget_ptr tw = TextWidget::create(text);
     tw->set_color(get_skin_color(SKIN_COLOR_TEXT));
-    tw->set_bg_color(get_skin_color(SKIN_COLOR_DEFAULT_FILL));
     set_cell(row, col, tw);
   }
 
@@ -258,7 +321,7 @@ public:
   }
 
   /** Set the index of the currently selected row 
-      Row cells will be inverted to indicate this, and a "select" event is raised
+      The row gets the SKIN_COLOR_SELECTION background, and a "select" event is raised
   */
   virtual void set_selected_row(int new_sel)
   {
@@ -266,12 +329,18 @@ public:
     {
       set_invert_state(m_SelectedRow, false);
       set_invert_state(new_sel, true);
-      m_SelectedRow = new_sel;
+      change_selected_row(new_sel);
       raise_event("select", S(new_sel));
     }
   }
 
 protected:
+  void change_selected_row(int row)
+  {
+    m_SelectedRow = row;
+    m_ContentArea->set_selected_row(row);
+  }
+
   virtual void contents_clicked(widget_ptr cell)
   {
     int new_sel = get_widget_row_index(cell);
@@ -283,7 +352,9 @@ protected:
     m_UpdateContents = false;
     grid_layout_ptr layout(new GridLayout(m_Columns));
     layout->set_columns_weights(m_ColumnWeights);
+    layout->set_row_padding(2);
     m_ContentArea->set_layout(layout);
+    m_ContentArea->set_columns(m_Columns);
     m_ContentArea->clear_children();
     for (auto& row : m_Table)
     {

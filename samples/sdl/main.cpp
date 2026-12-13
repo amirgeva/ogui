@@ -56,6 +56,11 @@ int main(int argc, char *argv[])
       if (e.type == SDL_KEYDOWN) OGUIManager::instance()->on_keyboard(e.key.keysym.sym);
       if (e.type == SDL_MOUSEBUTTONDOWN) OGUIManager::instance()->mouse_down(0, e.motion.x, e.motion.y);
       if (e.type == SDL_MOUSEBUTTONUP)   OGUIManager::instance()->mouse_up(0, e.motion.x, e.motion.y);
+      if (e.type == SDL_MOUSEMOTION)
+      {
+        if (e.motion.state & SDL_BUTTON_LMASK) OGUIManager::instance()->mouse_drag(e.motion.x, e.motion.y);
+        else                                   OGUIManager::instance()->mouse_move(e.motion.x, e.motion.y);
+      }
     }
     if (OGUIManager::instance()->get_desktop()->draw(g_Image, Rect(0, 0, WIDTH, HEIGHT)))
     {

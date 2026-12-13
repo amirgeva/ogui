@@ -37,7 +37,7 @@ public:
     Image& target = get_redraw_target();
     int w = target.get_width(), h = target.get_height();
     unsigned color=OGUIManager::instance()->get_skin_color(SKIN_COLOR_DEFAULT_FILL);
-    color=brighten(color, 0.1f);
+    color=mix_colors(color, get_skin_color(SKIN_COLOR_BUTTON_LOLIGHT), 0.07f);
     for (int y = 0; y < h; y += 5)
       draw_line(target, Point(0, y), Point(w, y), color);
     for (int x = 0; x < w; x += 5)

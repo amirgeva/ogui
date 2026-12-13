@@ -38,6 +38,7 @@ void GridLayout::arrange(Widget* widget)
   int total_width = r.get_width();
   //int dx=r.get_width()/m_Columns;
   for(auto& w : *widget) maxh=Max(maxh,w->get_minimum_size().y);
+  maxh+=2*m_RowPadding;
   int index = 0;
   auto wit = m_Weights.begin();
   for(auto& w : *widget)
@@ -78,6 +79,7 @@ Point GridLayout::get_minimum_size(const Widget* widget) const
     mx.x=Max(mx.x,mn.x);
     mx.y=Max(mx.y,mn.y);
   }
+  mx.y+=2*m_RowPadding;
   int rows=(n+m_Columns-1)/m_Columns;
   Point sp = widget->get_layout_spacing();
   Point spacing((m_Columns - 1)*sp.x, (rows - 1)*sp.y);

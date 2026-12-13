@@ -61,8 +61,8 @@ void load_imagemap_layout()
   fill_widget_ptr background = FillWidget::create();
   background->set_rect(desktop->get_rect());
   background->set_layout(layout_ptr());
-  background->set_color(0xFF0000AA);
-  background->set_gradient(fPoint(1.0f, 0.5f));
+  background->set_color(0xFFD8D8D8);
+  background->set_gradient(fPoint(0.0f, 0.1f));
 
   text_widget_ptr title = TextWidget::create("ImageMap Demo - click a shape");
   title->set_rect(Rect(40, 20, 600, 50));

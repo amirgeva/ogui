@@ -38,20 +38,12 @@ class FrameWidget : public StaticWidget
 {
   unsigned m_Color;
   int      m_Width;
-  unsigned m_BGColor;
-
-  static float fabs(float f) { return (f<0.0f?-f:f); }
-  unsigned build_color(const byte* rgb, float ratio)
-  {
-    unsigned color=0xFF000000;
-    for(int i=0;i<3;++i)
-      color |= (unsigned(rgb[i]*ratio))<<(8*(2-i));
-    return color;
-  }
+  int      m_CornerRadius;
 protected:
   FrameWidget() 
   : m_Color(get_skin_color(SKIN_COLOR_FRAME))
-  , m_Width(7) 
+  , m_Width(3) 
+  , m_CornerRadius(0)
   {}
 public:
   OGUI_DECLARE_WIDGET(FrameWidget);
@@ -59,6 +51,12 @@ public:
   /** Set the color of the frame border */
   virtual void set_color(const unsigned& color) { INVALIDATING_ASSIGN(m_Color,color); }
   virtual void set_width(const unsigned& width) { INVALIDATING_ASSIGN(m_Width,int(width)); }
+
+  /** Set the radius of the outer corners.  The default is 0, for square corners */
+  virtual void set_corner_radius(const unsigned& radius) { INVALIDATING_ASSIGN(m_CornerRadius,int(radius)); }
+
+  /** Rounded corners need blending, so that the parent shows around them */
+  virtual bool blended_draw() const override { return m_CornerRadius>0; }
 
   virtual Rect get_children_clip_region() const override
   {
@@ -69,19 +67,12 @@ public:
   virtual void redraw() override
   {
     Image& target=get_redraw_target();
-    target.fill(get_skin_color(SKIN_COLOR_DEFAULT_FILL));
-    float w2=m_Width*0.5f;
-    int w=target.get_width(),h=target.get_height();
-    byte color[] = { byte((m_Color>>16)&0xFF), byte((m_Color>> 8)&0xFF), byte((m_Color)&0xFF) };
-    for(int p=0;p<m_Width;++p)
-    {
-      float ratio=sqrt(1.0f-fabs((p-w2)/m_Width));
-      unsigned cur_color=build_color(color,ratio);
-      target.fill(Rect(p,p,w-p,p+1),cur_color);
-      target.fill(Rect(p,h-p-1,w-p,h-p),cur_color);
-      target.fill(Rect(p,p,p+1,h-p),cur_color);
-      target.fill(Rect(w-p-1,p,w-p,h-p),cur_color);
-    }
+    target.fill(0);
+    fRect rect(target.get_rect());
+    unsigned color=set_alpha(m_Color,255);
+    draw_rounded_rect(target,rect,float(m_CornerRadius),brighten(color,0.15f),color);
+    rect.inflate(-float(m_Width));
+    draw_rounded_rect(target,rect,float(Max(m_CornerRadius-m_Width,0)),get_skin_color(SKIN_COLOR_DEFAULT_FILL));
   }
 
   virtual Point get_minimum_size() const override

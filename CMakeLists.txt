@@ -9,6 +9,17 @@ add_subdirectory(src/image)
 add_subdirectory(src/ogui)
 add_subdirectory(src/demo)
 add_subdirectory(samples/windows)
+
+# The library itself has no dependencies.  The samples use installed copies of SDL2, GLEW and
+# freeglut (vcpkg, system packages), and download the ones that are missing.
+option(OGUI_FETCH_DEPENDENCIES "Download and build libraries that the samples need and are not installed" ON)
+if(POLICY CMP0135)
+  cmake_policy(SET CMP0135 NEW)
+endif()
+include(FetchContent)
+
+include(cmake/OpenGL.cmake)
 add_subdirectory(samples/opengl)
+include(cmake/SDL2.cmake)
 add_subdirectory(samples/sdl)
 add_subdirectory(samples/balance)

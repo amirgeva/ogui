@@ -23,6 +23,7 @@ CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ***************************************************************************/
+#include <cmath>
 #include <ogui/rgba_image.h>
 #include "png.h"
 #include <xstring.h>
@@ -188,14 +189,24 @@ void Image::paste(const Image& src, Rect src_rect, const Point& dst_pt)
   }
 }
 
+/** Source over destination.  Neither is premultiplied, so this is also correct when the
+    destination is (partly) transparent */
+inline void blend_pixel(const byte* src, byte* dst)
+{
+  int src_alpha=src[3];
+  if (src_alpha==0) return;
+  int dst_alpha=int(dst[3])*(255-src_alpha)/255;
+  int alpha=src_alpha+dst_alpha;
+  for(int i=0;i<3;++i)
+    dst[i]=byte((src_alpha*src[i] + dst_alpha*dst[i] + alpha/2)/alpha);
+  dst[3]=byte(alpha);
+}
+
 inline void blend(const byte* src, byte* dst, const Transform& trans)
 {
-  for(int i=0;i<4;++i)
-  {
-    int s=int(src[3])*int(trans.transform(src[i],i)) + int(255-src[3])*int(dst[i]);
-    s/=255;
-    dst[i]=byte(s<0?0:(s>255?255:s));
-  }
+  byte color[4];
+  for(int i=0;i<4;++i) color[i]=trans.transform(src[i],i);
+  blend_pixel(color,dst);
 }
 
 inline void blend(const byte* src, byte* dst, float src_alpha, float dst_alpha)
@@ -296,6 +307,71 @@ void draw_button(Image& target, const Rect& rect, bool sunk, unsigned bg_color, 
   target.fill(Rect(0,0,1,rect.get_height()-1),colors[c]);
   target.fill(Rect(0,rect.get_height()-1,rect.get_width(),rect.get_height()),colors[c^1]);
   target.fill(Rect(rect.get_width()-1,1,rect.get_width(),rect.get_height()),colors[c^1]);
+}
+
+/** Blend a color over a pixel, given the signed distance of the pixel's center from the edge of
+    the shape (negative is inside) */
+inline void draw_edge_pixel(byte* dst, unsigned color, float distance)
+{
+  float coverage=Min(0.5f-distance,1.0f);
+  if (coverage<=0) return;
+  Color c(color);
+  byte src[4]={ c.r, c.g, c.b, byte(c.a*coverage+0.5f) };
+  blend_pixel(src,dst);
+}
+
+/** The pixels of the target that a shape with the given bounds can touch */
+inline Rect get_pixel_bounds(const Image& target, const fRect& bounds)
+{
+  Rect res(int(std::floor(bounds.left)),int(std::floor(bounds.top)),int(std::ceil(bounds.right)),int(std::ceil(bounds.bottom)));
+  return res.intersect(target.get_rect());
+}
+
+void draw_rounded_rect(Image& target, const fRect& rect, float radius, unsigned top_color, unsigned bottom_color)
+{
+  if (!rect.valid()) return;
+  float half_width=rect.get_width()*0.5f, half_height=rect.get_height()*0.5f;
+  radius=Min(radius,Min(half_width,half_height));
+  Rect area=get_pixel_bounds(target,rect);
+  for(int y=area.top;y<area.bottom;++y)
+  {
+    byte* row=target.get_row(y);
+    float ypos=y+0.5f-rect.top;
+    float ratio=Min(Max(ypos/rect.get_height(),0.0f),1.0f);
+    unsigned color=mix_colors(top_color,bottom_color,ratio);
+    float dy=std::fabs(ypos-half_height)-half_height+radius;
+    for(int x=area.left;x<area.right;++x)
+    {
+      float dx=std::fabs(x+0.5f-rect.left-half_width)-half_width+radius;
+      float outside=std::sqrt(sqr(Max(dx,0.0f))+sqr(Max(dy,0.0f)));
+      float inside=Min(Max(dx,dy),0.0f);
+      draw_edge_pixel(row+x*4,color,outside+inside-radius);
+    }
+  }
+}
+
+void draw_rounded_rect(Image& target, const fRect& rect, float radius, unsigned color)
+{
+  draw_rounded_rect(target,rect,radius,color,color);
+}
+
+void draw_smooth_line(Image& target, const fPoint& from, const fPoint& to, float width, unsigned color)
+{
+  fPoint d=to-from;
+  float length2=d.x*d.x+d.y*d.y;
+  fRect bounds(Min(from.x,to.x),Min(from.y,to.y),Max(from.x,to.x),Max(from.y,to.y));
+  Rect area=get_pixel_bounds(target,bounds.inflate(width*0.5f+1));
+  for(int y=area.top;y<area.bottom;++y)
+  {
+    byte* row=target.get_row(y);
+    for(int x=area.left;x<area.right;++x)
+    {
+      fPoint p=fPoint(x+0.5f,y+0.5f)-from;
+      float t=(length2>0 ? Min(Max((p.x*d.x+p.y*d.y)/length2,0.0f),1.0f) : 0.0f);
+      float distance=std::sqrt(sqr(p.x-t*d.x)+sqr(p.y-t*d.y));
+      draw_edge_pixel(row+x*4,color,distance-width*0.5f);
+    }
+  }
 }
 
 void draw_vertical_line(Image& target, const Point& from, const Point& to, unsigned color)

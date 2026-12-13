@@ -39,11 +39,12 @@ class Font
 {
   typedef std::vector<Rect> rects_vec;
   typedef std::vector<std::pair<Point,Rect>> placement_vec;
+  typedef std::vector<byte> advances_vec;
   Image     m_Image;
   char      m_FirstChar;
   int       m_TileSize;
   rects_vec m_Rects;
-
+  advances_vec m_Advances;
 
   void     build_rects();
   unsigned create_placement(const xstring& text, placement_vec& placement) const;
@@ -55,6 +56,13 @@ public:
   { 
     build_rects(); 
   }
+
+  /** By default characters are cropped to their visible part, and placed 1 pixel apart.
+      Call this to use the spacing that the font was designed with instead.  Every glyph in the image
+      should then start at the left edge of its tile.
+      advances has the distance in pixels from each character to the next one, starting with first_char
+  */
+  void set_advances(const byte* advances, unsigned count);
 
   /** Draw the text on the target image, given the top left _offset_ and _color_ */
   void draw(Image& target, const Point& offset, const xstring& text, unsigned color) const;

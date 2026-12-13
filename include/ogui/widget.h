@@ -116,7 +116,12 @@ protected:
 
 public:
   OGUI_DECLARE_WIDGET(Widget);
-  virtual ~Widget() {}
+  virtual ~Widget()
+  {
+    // Children can outlive their parent when something else holds them
+    for(auto& c : m_Children)
+      if (c->m_Parent==this) c->m_Parent=0;
+  }
 
   typedef widget_seq::iterator iterator;
   typedef widget_seq::const_iterator const_iterator;

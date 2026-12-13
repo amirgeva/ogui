@@ -50,6 +50,17 @@ public:
   virtual Point get_minimum_size() const override { return Point(16,16); }
   virtual Point get_layout_preference() const override { return Point(LAYOUT_TIGHT,LAYOUT_TIGHT); }
 
+  virtual void redraw() override
+  {
+    Image& target=get_redraw_target();
+    target.fill(0);
+    fRect rect(target.get_rect());
+    rect.inflate(-2);
+    float shade=(get_pressed() ? 0.75f : (get_hovered() ? 0.6f : 0.45f));
+    unsigned color=mix_colors(get_skin_color(SKIN_COLOR_DEFAULT_FILL),get_skin_color(SKIN_COLOR_BUTTON_LOLIGHT),shade);
+    draw_rounded_rect(target,rect,rect.get_width(),color);
+  }
+
   virtual bool on_mouse_down(int button, const Point& pos) override;
   virtual bool on_mouse_up(int button, const Point& pos) override;
   virtual bool on_mouse_drag(const Point& pos) override;
@@ -84,9 +95,10 @@ protected:
     rect.inflate(-1);
     bool vert = (m_Orientation == ORIENTATION_VERTICAL);
     int size = vert ? rect.get_height() : rect.get_width();
-    if (vert) rect.bottom = rect.top + m_Button->get_minimum_size().y;
-    else      rect.right = rect.left + m_Button->get_minimum_size().x;
-    int button_size = vert ? rect.get_height() : rect.get_width();
+    Point min_size = m_Button->get_minimum_size();
+    int button_size = Max(vert ? min_size.y : min_size.x, Min(32, size / 2));
+    if (vert) rect.bottom = rect.top + button_size;
+    else      rect.right = rect.left + button_size;
     m_MovementRange = (size - button_size);
     //std::cout << "Movement range=" << m_MovementRange << std::endl;
     int pos = int(m_Position*m_MovementRange + 0.5f);
@@ -144,11 +156,17 @@ public:
   /** Return the range of movement in pixels  0 - (get_movement_range()-1) */
   virtual int get_movement_range() const { return m_MovementRange; }
 
+  /** Blended, so that the parent shows around the rounded ends */
+  virtual bool blended_draw() const override { return true; }
+
   virtual void redraw() override
   {
     Image& target=get_redraw_target();
-    Rect rect=get_rect();
-    draw_button(target,rect,false,get_skin_color(SKIN_COLOR_DEFAULT_FILL),get_skin_color(SKIN_COLOR_BUTTON_HILIGHT),get_skin_color(SKIN_COLOR_BUTTON_LOLIGHT));
+    target.fill(0);
+    fRect rect(target.get_rect());
+    rect.inflate(-1);
+    unsigned color=mix_colors(get_skin_color(SKIN_COLOR_DEFAULT_FILL),get_skin_color(SKIN_COLOR_BUTTON_LOLIGHT),0.12f);
+    draw_rounded_rect(target,rect,rect.get_width(),color);
   }
 
   virtual Rect get_children_clip_region() const override

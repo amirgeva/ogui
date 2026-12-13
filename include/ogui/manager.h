@@ -70,14 +70,15 @@ public:
 
   /** Return a color by using one of the following indices:
   ```
-          SKIN_COLOR_DEFAULT_FILL       - Fill color of static widgets
-          SKIN_COLOR_BUTTON_HILIGHT     - Top and left highlight of 3D button look
-          SKIN_COLOR_BUTTON_LOLIGHT     - Bottom and right highlight of 3D button look
-          SKIN_COLOR_CHECK_COLOR        - Color of check mark in checkbox
+          SKIN_COLOR_DEFAULT_FILL       - Fill color of static widgets and base color of buttons
+          SKIN_COLOR_BUTTON_HILIGHT     - Lightens the top of buttons, and the inside of checkboxes and radio buttons
+          SKIN_COLOR_BUTTON_LOLIGHT     - Borders, pressed buttons, scrollbars and alternate table rows
+          SKIN_COLOR_CHECK_COLOR        - Color of the mark in checkboxes and radio buttons
           SKIN_COLOR_FRAME              - Color of FrameWidget border
           SKIN_COLOR_TABLE_HEADER_BG    - Background color of column headers in a table
           SKIN_COLOR_TABLE_HEADER_TEXT  - Text color of column headers in a table
           SKIN_COLOR_TEXT               - Text color (in TextWidget)
+          SKIN_COLOR_SELECTION          - Background color of the selected row in a table
   ```
   */
   unsigned    get_skin_color(SkinColors which);

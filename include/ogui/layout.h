@@ -52,10 +52,14 @@ class GridLayout : public Layout
 
   unsigned   m_Columns;
   weight_seq m_Weights;
+  int        m_RowPadding;
 protected:
   virtual void arrange(Widget* widget) override;
 public:
-  GridLayout(unsigned cols=1) : m_Columns(cols), m_Weights(cols,1) {}
+  GridLayout(unsigned cols=1) : m_Columns(cols), m_Weights(cols,1), m_RowPadding(0) {}
+  /** Make every row taller than its content by this many pixels, both above and below.
+      Unlike layout spacing this area belongs to the cells, so it also gets mouse events */
+  virtual void  set_row_padding(int padding) { m_RowPadding=padding; }
   virtual void  set_columns_weights(const xstring& comma_delimited_weights);
   virtual Point get_minimum_size(const Widget* widget) const override;
 };

@@ -1,0 +1,9 @@
+{
+  "name": "ogui",
+  "description": "Off-screen rendered, platform independent, user interface library.",
+  "dependencies": [
+    "freeglut",
+    "glew",
+    "sdl2"
+  ]
+}

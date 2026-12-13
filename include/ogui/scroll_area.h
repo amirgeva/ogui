@@ -53,7 +53,7 @@ public:
 
   virtual Point get_minimum_size() const override 
   {
-    if (!empty()) return (*begin())->get_minimum_size();
+    if (!empty()) return 2*get_layout_margin()+(*begin())->get_minimum_size();
     return Point(1,1); 
   }
 
@@ -105,6 +105,11 @@ public:
     Point res = super::from_desktop(p);
     res += m_ScrollPosition;
     return res;
+  }
+
+  virtual widget_ptr find_leaf_widget(const Point& pos) override
+  {
+    return super::find_leaf_widget(pos+m_ScrollPosition);
   }
 
   virtual bool on_mouse_down(int button, const Point& pos) override

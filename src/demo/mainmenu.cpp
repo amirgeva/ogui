@@ -14,8 +14,8 @@ void load_demo_layout()
   fill_widget_ptr background = FillWidget::create();
   background->set_rect(desktop->get_rect());
   background->set_layout(layout_ptr());
-  background->set_color(0xFFFF0000);
-  background->set_gradient(fPoint(1.0f, 0.5f));
+  background->set_color(0xFFD8D8D8);
+  background->set_gradient(fPoint(0.0f, 0.1f));
 
   // Remove any previous widgets
   OGUIManager::instance()->clear();

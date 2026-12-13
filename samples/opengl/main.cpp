@@ -1,7 +1,7 @@
 #include <iostream>
 #include <vector>
-#include <glew.h>
-#include <glut.h>
+#include <GL/glew.h>
+#include <GL/freeglut.h>
 #include <string.h>
 #include <stdlib.h>
 #include <ogui/ogui.h>
